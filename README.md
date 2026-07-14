@@ -1,133 +1,102 @@
 # Eco Share API v2
 
-Platform Rental Peralatan Elektronik - Full Stack Application
+Platform rental peralatan elektronik berbasis web yang menghubungkan pemilik (owner) dengan penyewa (renter) untuk menyewakan berbagai perangkat seperti kamera, laptop, drone, sound system, dan lighting.
 
 ## Tech Stack
 
-### Backend
-- **Runtime:** Node.js
-- **Framework:** Express.js
-- **ORM:** Sequelize
-- **Database:** MySQL
-- **Auth:** JWT (JSON Web Token)
+| Komponen | Teknologi |
+|----------|-----------|
+| **Backend** | Node.js, Express.js, Sequelize ORM |
+| **Frontend** | Vue 3 (Composition API), Vite, Tailwind CSS, Pinia |
+| **Database** | MySQL |
+| **Autentikasi** | JWT (jsonwebtoken), bcryptjs |
+| **Charts** | Chart.js (vue-chartjs) |
+| **AI / Recommendation** | Belum diimplementasikan |
+| **HTTP Client** | Axios |
+| **Testing** | Jest |
 
-### Frontend
-- **Framework:** Vue 3
-- **Build Tool:** Vite
-- **Styling:** Tailwind CSS
-- **State:** Pinia
-- **Charts:** Chart.js
+## Flow Aplikasi
+
+### Penyewa (Renter)
+1. **Landing Page** → Register sebagai Penyewa → Login
+2. **Browse Barang** — Cari dan filter barang berdasarkan kategori, kondisi, harga
+3. **Detail Barang & Booking** — Pilih tanggal sewa, lihat biaya real-time, ajukan rental
+4. **Lacak Rental** — Pantau status rental (pending → active → completed / cancelled)
+
+### Pemilik (Owner)
+1. **Register** sebagai Pemilik → Login
+2. **Dashboard** — Lihat statistik (total barang, rental pending/active) dalam bentuk grafik
+3. **Kelola Barang** — Tambah, edit, atau hapus barang yang disewakan
+4. **Kelola Rental Masuk** — Setujui (→ active), tolak (→ cancelled), atau selesaikan (→ completed)
+
+### Siklus Status Rental
+
+```
+pending ──→ active ──→ completed
+    │          │
+    └──→ cancelled ←──┘
+```
+
+### Alur Data
+
+```
+User (Owner) → Tambah Barang → Tersimpan di Database
+User (Renter) → Cari Barang → Pilih Tanggal → Ajukan Rental
+Owner → Setujui Rental → Stok Berkurang → Status Active
+Renter → Kembalikan Barang → Owner Selesaikan → Stok Kembali → Completed
+```
 
 ## Project Structure
 
 ```
 eco_share_apiv2/
-├── backend/
+├── backend/          # Express.js API server
 │   ├── src/
 │   │   ├── config/        # Database config
 │   │   ├── controllers/   # Route handlers
 │   │   ├── middleware/     # Auth & role guards
-│   │   ├── models/        # Sequelize models
-│   │   ├── routes/        # API routes
+│   │   ├── models/        # Sequelize models (User, Item, Rental)
+│   │   ├── routes/        # API routes (auth, items, rentals)
 │   │   ├── services/      # Business logic
-│   │   ├── utils/         # Helper functions
 │   │   └── app.js         # Entry point
-│   ├── tests/
-│   ├── package.json
-│   └── .env
-├── frontend/
+│   └── tests/
+├── frontend/         # Vue 3 SPA
 │   ├── src/
 │   │   ├── api/           # Axios API calls
-│   │   ├── assets/        # Static assets
-│   │   ├── components/    # Vue components
+│   │   ├── components/    # Reusable components
 │   │   ├── composables/   # Vue composables
-│   │   ├── router/        # Vue Router
-│   │   ├── stores/        # Pinia stores
-│   │   ├── views/         # Page components
-│   │   ├── style.css      # Global styles
-│   │   └── App.vue        # Root component
-│   ├── package.json
+│   │   ├── router/        # Vue Router (guards role-based)
+│   │   ├── stores/        # Pinia stores (auth, notification, theme)
+│   │   └── views/         # Pages (Landing, Auth, Owner, Renter)
 │   └── vite.config.js
 ├── database/
-│   └── eco_share.sql      # Database schema & seed
-├── package.json            # Root package.json
-└── README.md
-```
-
-## Getting Started
-
-### Prerequisites
-- Node.js >= 18
-- MySQL (MAMP/XAMPP)
-- npm or yarn
-
-### Installation
-
-```bash
-# Install all dependencies
-npm run install:all
-```
-
-### Database Setup
-
-1. Start MySQL (MAMP/XAMPP)
-2. Import database:
-```bash
-npm run db:import
-```
-Or import `database/eco_share.sql` via phpMyAdmin.
-
-### Development
-
-```bash
-# Run both backend & frontend
-npm run dev
-
-# Run separately
-npm run dev:backend    # http://localhost:3000
-npm run dev:frontend   # http://localhost:5173
-```
-
-### Build
-
-```bash
-npm run build
+│   └── eco_share.sql      # Schema + seed data
+└── package.json
 ```
 
 ## API Endpoints
 
 ### Auth
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | /api/auth/register | Register new user |
+| Method | Endpoint | Deskripsi |
+|--------|----------|-----------|
+| POST | /api/auth/register | Registrasi user baru |
 | POST | /api/auth/login | Login |
-| GET | /api/auth/profile | Get profile |
-| PUT | /api/auth/profile | Update profile |
+| GET | /api/auth/profile | Ambil profil |
+| PUT | /api/auth/profile | Update profil |
 
 ### Items
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/items | List all items |
-| GET | /api/items/:id | Get item detail |
-| POST | /api/items | Create item (owner) |
-| PUT | /api/items/:id | Update item (owner) |
-| DELETE | /api/items/:id | Delete item (owner) |
+| Method | Endpoint | Deskripsi |
+|--------|----------|-----------|
+| GET | /api/items | List semua barang (publik) |
+| GET | /api/items/:id | Detail barang |
+| POST | /api/items | Tambah barang (owner) |
+| PUT | /api/items/:id | Update barang (owner) |
+| DELETE | /api/items/:id | Hapus barang (owner) |
 
 ### Rentals
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /api/rentals | List rentals |
-| POST | /api/rentals | Create rental |
-| PUT | /api/rentals/:id/status | Update status |
-
-## Sample Accounts
-
-| Email | Password | Role |
-|-------|----------|------|
-| admin@eco.com | password123 | admin |
-| owner@eco.com | password123 | owner |
-| renter@eco.com | password123 | renter |
-
-## License
-
-MIT
+| Method | Endpoint | Deskripsi |
+|--------|----------|-----------|
+| POST | /api/rentals | Buat rental (renter) |
+| GET | /api/rentals/my-rentals | List rental user |
+| GET | /api/rentals/:id | Detail rental |
+| PUT | /api/rentals/:id/status | Update status rental (owner) |
